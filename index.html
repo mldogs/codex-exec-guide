@@ -1,0 +1,739 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Codex exec: свои инструкции и правила</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* ---------- tokens ---------- */
+:root{
+  --bg:#F5F6F2;
+  --surface:#FCFCF9;
+  --surface-2:#EFF1EA;
+  --ink:#22262D;
+  --muted:#6B7168;
+  --line:#DCDFD4;
+  --claude:#C25E3C;
+  --claude-ink:#A34A2C;
+  --claude-soft:#F4E4DB;
+  --codex:#0E8A6D;
+  --codex-ink:#0B735B;
+  --codex-soft:#DDEEE6;
+  --term-bg:#14171C;
+  --term-line:#252A32;
+  --term-ink:#D8DCD2;
+  --term-muted:#7C8492;
+  --warn:#9A6B1F;
+  --warn-soft:#F3E9D3;
+  --shadow:0 1px 2px rgba(30,35,28,.05),0 6px 24px -12px rgba(30,35,28,.12);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#15181C;
+    --surface:#1C2025;
+    --surface-2:#22262C;
+    --ink:#E6E8E1;
+    --muted:#99A095;
+    --line:#2E333A;
+    --claude:#E0875F;
+    --claude-ink:#E9A17E;
+    --claude-soft:#3A2A22;
+    --codex:#2FB893;
+    --codex-ink:#4FCCA9;
+    --codex-soft:#1D3229;
+    --warn:#D4A64E;
+    --warn-soft:#332A18;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 28px -14px rgba(0,0,0,.5);
+  }
+}
+:root[data-theme="light"]{
+  --bg:#F5F6F2; --surface:#FCFCF9; --surface-2:#EFF1EA; --ink:#22262D; --muted:#6B7168;
+  --line:#DCDFD4; --claude:#C25E3C; --claude-ink:#A34A2C; --claude-soft:#F4E4DB;
+  --codex:#0E8A6D; --codex-ink:#0B735B; --codex-soft:#DDEEE6;
+  --warn:#9A6B1F; --warn-soft:#F3E9D3;
+  --shadow:0 1px 2px rgba(30,35,28,.05),0 6px 24px -12px rgba(30,35,28,.12);
+}
+:root[data-theme="dark"]{
+  --bg:#15181C; --surface:#1C2025; --surface-2:#22262C; --ink:#E6E8E1; --muted:#99A095;
+  --line:#2E333A; --claude:#E0875F; --claude-ink:#E9A17E; --claude-soft:#3A2A22;
+  --codex:#2FB893; --codex-ink:#4FCCA9; --codex-soft:#1D3229;
+  --warn:#D4A64E; --warn-soft:#332A18;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 28px -14px rgba(0,0,0,.5);
+}
+
+/* ---------- base ---------- */
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none !important;transition:none !important}
+}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  font-size:16.5px;line-height:1.65;
+  -webkit-font-smoothing:antialiased;
+}
+::selection{background:var(--codex-soft)}
+a{color:var(--codex-ink);text-decoration-color:color-mix(in srgb,var(--codex-ink) 40%,transparent);text-underline-offset:3px}
+a:hover{text-decoration-color:var(--codex-ink)}
+:focus-visible{outline:2px solid var(--codex);outline-offset:2px;border-radius:3px}
+
+.mono,code,kbd{font-family:ui-monospace,"SF Mono","Cascadia Code","JetBrains Mono",Menlo,Consolas,monospace}
+
+h1,h2,h3{font-family:Charter,"Iowan Old Style","Palatino Linotype",Georgia,serif;line-height:1.2;text-wrap:balance;font-weight:600}
+h1{font-size:clamp(2rem,5vw,3rem);margin:.4em 0 .35em;letter-spacing:-.01em}
+h2{font-size:1.72rem;margin:0 0 .6em}
+h3{font-size:1.18rem;margin:1.6em 0 .5em}
+p{margin:.85em 0}
+strong{font-weight:650}
+
+/* ---------- layout ---------- */
+.wrap{max-width:1220px;margin:0 auto;padding:0 24px;display:grid;grid-template-columns:1fr;gap:0}
+@media (min-width:1160px){
+  .wrap{grid-template-columns:220px minmax(0,1fr);gap:56px}
+}
+main{max-width:790px;min-width:0}
+.prose{max-width:68ch}
+
+/* TOC */
+nav.toc{display:none}
+@media (min-width:1160px){
+  nav.toc{display:block;position:sticky;top:32px;align-self:start;padding-top:200px;font-size:.85rem}
+  nav.toc ol{list-style:none;margin:0;padding:0;border-left:1px solid var(--line)}
+  nav.toc a{display:block;padding:.34em 0 .34em 14px;color:var(--muted);text-decoration:none;border-left:2px solid transparent;margin-left:-1.5px}
+  nav.toc a:hover{color:var(--ink);border-left-color:var(--muted)}
+  nav.toc .toc-num{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:.72rem;color:var(--muted);margin-right:.5em}
+}
+
+section{padding:52px 0 8px;scroll-margin-top:24px}
+section + section{border-top:1px solid var(--line);margin-top:44px}
+
+/* eyebrow */
+.eyebrow{
+  font-family:ui-monospace,"SF Mono",Menlo,monospace;
+  font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--muted);display:flex;align-items:center;gap:10px;margin-bottom:14px;
+}
+.eyebrow::after{content:"";height:1px;background:var(--line);flex:0 0 42px}
+.eyebrow b{color:var(--codex-ink);font-weight:600}
+
+/* ---------- hero ---------- */
+header.hero{padding:60px 0 16px}
+.kicker{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:.75rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.kicker .cl{color:var(--claude-ink)} .kicker .cx{color:var(--codex-ink)}
+.hero .prose{font-size:1.05rem}
+
+/* bridge diagram */
+.bridge{margin:32px 0 8px;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:var(--shadow);padding:24px 22px;overflow-x:auto}
+.bridge-row{display:flex;align-items:stretch;gap:0;min-width:620px}
+.bnode{flex:1;border-radius:10px;padding:13px 15px;border:1.5px solid var(--line);background:var(--surface-2);min-width:145px}
+.bnode .bt{font-weight:650;font-size:.95rem}
+.bnode .bs{font-size:.78rem;color:var(--muted);margin-top:2px;line-height:1.45}
+.bnode.claude{border-color:color-mix(in srgb,var(--claude) 55%,transparent);background:var(--claude-soft)}
+.bnode.codex{border-color:color-mix(in srgb,var(--codex) 55%,transparent);background:var(--codex-soft)}
+.bpipe{flex:0 0 116px;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:0 6px}
+.pipe{position:relative;text-align:center}
+.pipe .plabel{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:.66rem;color:var(--muted);letter-spacing:.05em;display:block;margin-bottom:3px;white-space:nowrap}
+.pipe .pline{height:2px;background:repeating-linear-gradient(90deg,var(--muted) 0 7px,transparent 7px 13px);position:relative;animation:flow 1.2s linear infinite}
+@keyframes flow{to{background-position:13px 0}}
+.pipe .pline::after{content:"";position:absolute;right:-1px;top:-3.5px;border:5px solid transparent;border-left-color:var(--muted)}
+.bfoot{display:flex;gap:18px;margin-top:16px;padding-top:13px;border-top:1px dashed var(--line);font-size:.8rem;color:var(--muted);flex-wrap:wrap;min-width:620px}
+.bfoot code{font-size:.76rem}
+
+/* ---------- context stack diagram ---------- */
+.stack{border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:var(--shadow);padding:20px 22px;margin:22px 0;overflow-x:auto}
+.stack-title{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:14px}
+.srow{display:flex;align-items:stretch;gap:12px;min-width:560px}
+.srow + .srow{margin-top:8px}
+.srole{flex:0 0 92px;display:flex;align-items:center;justify-content:flex-end;font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:.68rem;color:var(--muted);text-align:right}
+.sbox{flex:1;border:1.5px solid color-mix(in srgb,var(--codex) 55%,transparent);background:var(--codex-soft);border-radius:9px;padding:9px 14px;font-size:.9rem}
+.sbox .sb-sub{display:block;font-size:.76rem;color:var(--muted);margin-top:1px}
+.sbox.dim{border-color:var(--line);background:var(--surface-2);color:var(--muted)}
+.schan{flex:0 0 168px;display:flex;align-items:center;font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:.7rem;color:var(--codex-ink)}
+.schan.dim{color:var(--muted)}
+.stack-note{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line);font-size:.82rem;color:var(--muted);min-width:560px}
+
+/* ---------- terminal blocks ---------- */
+.term{background:var(--term-bg);border:1px solid var(--term-line);border-radius:10px;margin:18px 0;overflow:hidden;box-shadow:var(--shadow)}
+.term-bar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--term-line)}
+.term-bar .tl{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:.7rem;color:var(--term-muted);letter-spacing:.06em;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.copy-btn{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:.66rem;letter-spacing:.05em;color:var(--term-muted);background:transparent;border:1px solid var(--term-line);border-radius:6px;padding:3px 9px;cursor:pointer}
+.copy-btn:hover{color:var(--term-ink);border-color:var(--term-muted)}
+.term pre{margin:0;padding:14px 16px;overflow-x:auto;font-size:.82rem;line-height:1.62;color:var(--term-ink)}
+.term code{font-size:inherit}
+.term .p{color:#8FA876;user-select:none}
+.term .c{color:var(--term-muted);font-style:italic}
+.term .o{color:var(--term-muted)}
+.term .hl-cl{color:#E8A385}
+.term .hl-cx{color:#5ECBAA}
+.term .hl-k{color:#C8B77E}
+
+/* doc excerpt: light variant for --help */
+.term.doc{background:var(--surface);border-color:var(--line)}
+.term.doc .term-bar{border-bottom-color:var(--line)}
+.term.doc .term-bar .tl{color:var(--codex-ink)}
+.term.doc pre{color:var(--ink);font-size:.8rem}
+.term.doc .c{color:var(--muted)}
+
+/* duo compare panel */
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}
+@media(max-width:700px){.duo{grid-template-columns:1fr}}
+.duo .dcol{border:1.5px solid var(--line);border-radius:10px;background:var(--surface-2);padding:14px 16px}
+.duo .dcol.hi{border-color:color-mix(in srgb,var(--codex) 55%,transparent);background:var(--codex-soft)}
+.duo .dt{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.duo .dcol.hi .dt{color:var(--codex-ink)}
+.dlist{list-style:none;margin:0;padding:0;font-size:.88rem}
+.dlist li{padding:4px 0 4px 18px;position:relative}
+.dlist li::before{content:"–";position:absolute;left:2px;color:var(--muted)}
+.dfoot{grid-column:1/-1;text-align:center;font-size:.82rem;color:var(--muted);border:1px dashed var(--line);border-radius:9px;padding:8px 12px}
+
+/* tree / scheme blocks: light mono panels */
+.scheme{border:1px solid var(--line);border-radius:10px;background:var(--surface-2);margin:16px 0;overflow:hidden}
+.scheme .sc-bar{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:8px 14px;border-bottom:1px solid var(--line)}
+.scheme pre{margin:0;padding:13px 16px;overflow-x:auto;font-size:.8rem;line-height:1.7;color:var(--ink);font-family:ui-monospace,"SF Mono",Menlo,monospace}
+.scheme .n1{color:var(--codex-ink);font-weight:700}
+.scheme .cmt{color:var(--muted)}
+.scheme .acc{color:var(--claude-ink)}
+
+/* inline code */
+p code,li code,td code{background:var(--surface-2);border:1px solid var(--line);border-radius:5px;padding:.08em .38em;font-size:.83em}
+
+/* doc quote (web docs) */
+.docquote{border-left:3px solid var(--codex);background:var(--surface);border-radius:0 10px 10px 0;padding:13px 18px;margin:18px 0;font-size:.94rem}
+.docquote .dq-src{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:.64rem;letter-spacing:.11em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:5px}
+.docquote em{font-family:Charter,"Iowan Old Style",Georgia,serif}
+
+/* ---------- tables ---------- */
+.tblwrap{overflow-x:auto;margin:18px 0;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:.88rem;min-width:540px}
+th{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:.68rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);text-align:left;padding:11px 14px;border-bottom:1.5px solid var(--line);font-weight:600}
+td{padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:none}
+td.ok{color:var(--codex-ink);font-weight:650}
+td.no{color:var(--claude-ink);font-weight:650}
+.tnote{font-size:.78rem;color:var(--muted);display:block;font-weight:400;margin-top:1px}
+
+/* ---------- cards / callouts ---------- */
+.card{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:20px 22px;margin:20px 0;box-shadow:var(--shadow)}
+.card h3{margin-top:0}
+.card .term,.card .scheme{margin:14px 0}
+.callout{border-left:3px solid var(--codex);background:var(--surface);border-radius:0 10px 10px 0;padding:13px 18px;margin:18px 0;font-size:.94rem}
+.callout.warn{border-left-color:var(--warn);background:var(--warn-soft)}
+.callout .ct{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:5px}
+
+/* footer */
+footer{margin:64px 0 48px;padding-top:20px;border-top:1px solid var(--line);font-size:.82rem;color:var(--muted)}
+footer .mono{font-size:.76rem}
+
+.small{font-size:.88rem;color:var(--muted)}
+.num{font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="toc" aria-label="Содержание">
+  <ol>
+    <li><a href="#basics"><span class="toc-num">01</span>База: codex exec</a></li>
+    <li><a href="#case"><span class="toc-num">02</span>Кейс: второе мнение</a></li>
+    <li><a href="#channels"><span class="toc-num">03</span>Пять каналов инструкций</a></li>
+    <li><a href="#rules"><span class="toc-num">04</span>Правила выполнения</a></li>
+    <li><a href="#matrix"><span class="toc-num">05</span>Что доезжает, что нет</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero">
+  <div class="kicker"><span class="cx">openai codex</span> · headless · <span class="cl">вызов из claude code</span></div>
+  <h1>Codex exec: свои инструкции и правила</h1>
+
+  <div class="prose">
+    <p>Неинтерактивный запуск Codex работает по той же подписке ChatGPT и встраивается в любой скрипт. Малоизвестная часть: ему можно передавать собственные инструкции и правила выполнения.</p>
+  </div>
+</header>
+
+<!-- ==================== 01 BASICS ==================== -->
+<section id="basics">
+  <div class="eyebrow">01 · <b>база</b></div>
+  <h2>У Codex есть запуск без интерфейса</h2>
+
+  <div class="prose">
+    <p>Интерактивный <code>codex</code> видели все: TUI, диалог, подтверждения команд. Второй способ запуска заметен хуже — он живёт в <code>--help</code> строчкой ниже:</p>
+  </div>
+
+  <div class="term doc">
+    <div class="term-bar"><span class="tl">выдержка · codex --help · v0.144.0</span></div>
+    <pre><code>exec        Run Codex non-interactively [aliases: e]
+mcp-server  Start Codex as an MCP server (stdio)</code></pre>
+  </div>
+
+  <div class="prose">
+    <p>Вторая строчка выдержки здесь не понадобится: <code>mcp-server</code> — это Codex в роли инструмента для других агентов. Нас интересует первая. <code>codex exec "задача"</code> — не урезанная версия, а тот же агент без интерфейса; он выполняет задачу до конца, печатает результат и завершается — как <code>claude -p</code> у Claude Code:</p>
+  </div>
+
+  <div class="duo" role="img" aria-label="Сравнение: интерактивный codex и codex exec — одно ядро, разные интерфейсы">
+    <div class="dcol">
+      <div class="dt">интерактивный codex</div>
+      <ul class="dlist">
+        <li>человек ⇄ диалог в TUI</li>
+        <li>подтверждения — кнопками в интерфейсе</li>
+        <li>результат остаётся в сессии</li>
+      </ul>
+    </div>
+    <div class="dcol hi">
+      <div class="dt">codex exec</div>
+      <ul class="dlist">
+        <li>скрипт → одна команда</li>
+        <li>подтверждений нет — работают правила (<a href="#rules">раздел 04</a>)</li>
+        <li>результат — stdout или файл</li>
+      </ul>
+    </div>
+    <div class="dfoot">ядро одно и то же: модель · доступ к файлам и shell · <code>config.toml</code> · подписка ChatGPT</div>
+  </div>
+
+  <div class="prose">
+    <p>Оплата не меняется: <code>codex login</code> один раз, дальше токены обновляются сами.</p>
+  </div>
+
+  <div class="bridge" role="img" aria-label="Схема: Claude Code запускает codex как процесс, codex ходит к бэкенду OpenAI по токену подписки">
+    <div class="bridge-row">
+      <div class="bnode claude">
+        <div class="bt">Скрипт · CI · агент</div>
+        <div class="bs">запускает <code>codex exec</code><br>как обычный процесс</div>
+      </div>
+      <div class="bpipe">
+        <div class="pipe"><span class="plabel">subprocess · stdout</span><div class="pline"></div></div>
+      </div>
+      <div class="bnode codex">
+        <div class="bt">codex CLI</div>
+        <div class="bs">тот же движок,<br>что в интерактивном TUI</div>
+      </div>
+      <div class="bpipe">
+        <div class="pipe"><span class="plabel">HTTPS · Bearer&nbsp;JWT</span><div class="pline"></div></div>
+      </div>
+      <div class="bnode">
+        <div class="bt">Бэкенд OpenAI</div>
+        <div class="bs">квота подписки ChatGPT<br><code>OPENAI_API_KEY = None</code></div>
+      </div>
+    </div>
+    <div class="bfoot">
+      <span>🔑 <code>~/.codex/auth.json</code> — OAuth-токены; <code>codex login</code> один раз, дальше auto-refresh</span>
+      <span>⚙️ <code>~/.codex/config.toml</code> — общий конфиг для всех режимов</span>
+    </div>
+  </div>
+
+  <div class="prose">
+    <p>Обычный процесс со stdout запускается откуда угодно: из CI, из cron, из git-hook, из другого агента. Одна проблема: в stdout попадает вся сессия подряд — заголовок, команды агента, финальный ответ. Скрипту из этого потока нужен только ответ, причём предсказуемой формы. Для этого у <code>exec</code> есть два флага:</p>
+  </div>
+
+  <div class="term doc">
+    <div class="term-bar"><span class="tl">выдержка · codex exec --help · v0.144.0</span></div>
+    <pre><code>--output-schema &lt;FILE&gt;   Path to a JSON Schema file describing the
+                         model's final response shape
+-o, --output-last-message &lt;FILE&gt;
+                         Specifies file where the last message from
+                         the agent should be written</code></pre>
+  </div>
+
+  <div class="term">
+    <div class="term-bar"><span class="tl">ответ отдельно от логов, форма — по вашей схеме</span><button class="copy-btn" type="button">copy</button></div>
+    <pre><code><span class="p">$</span> codex exec \
+    --output-schema shape.json \   <span class="c"># какой формы должен быть ответ</span>
+    -o result.json \               <span class="c"># куда положить финальное сообщение</span>
+    "Найди все TODO старше года и сгруппируй по владельцам"
+
+<span class="p">$</span> cat result.json               <span class="c"># это читает уже скрипт, не человек</span>
+<span class="o">{"todos": [{"owner": "pavel", "file": "src/auth.py", "line": 42}, …]}</span></code></pre>
+  </div>
+
+  <div class="prose">
+    <p><code>-o</code> отделяет ответ от логов, <code>--output-schema</code> гарантирует его структуру. Вместе они делают <code>exec</code> полноценным шагом пайплайна: следующей команде не приходится выуживать данные из свободного текста.</p>
+  </div>
+</section>
+
+<!-- ==================== 02 CASE ==================== -->
+<section id="case">
+  <div class="eyebrow">02 · <b>кейс</b></div>
+  <h2>Типичный кейс: второе мнение на ревью</h2>
+
+  <div class="prose">
+    <p>Чаще всего headless Codex используют для независимого ревью: дифф проверяет не та модель, которая его писала. У меня для этого кастомный сабагент Claude Code — один markdown-файл в <code>~/.claude/agents/</code>. Говорю «сделай ревью кодексом» — и дальше цепочка отрабатывает сама:</p>
+  </div>
+
+  <div class="bridge" role="img" aria-label="Поток ревью: фраза в Claude Code, сабагент подбирает скоуп, codex review возвращает вердикт дословно">
+    <div class="bridge-row">
+      <div class="bnode claude">
+        <div class="bt">Claude Code</div>
+        <div class="bs">«сделай ревью кодексом»</div>
+      </div>
+      <div class="bpipe">
+        <div class="pipe"><span class="plabel">спавнит сабагента</span><div class="pline"></div></div>
+      </div>
+      <div class="bnode claude">
+        <div class="bt">codex-reviewer</div>
+        <div class="bs">подбирает скоуп:<br><span class="mono">--uncommitted · --base · --commit</span></div>
+      </div>
+      <div class="bpipe">
+        <div class="pipe"><span class="plabel">одна команда</span><div class="pline"></div></div>
+      </div>
+      <div class="bnode codex">
+        <div class="bt">codex review</div>
+        <div class="bs">сам собирает дифф;<br>рубрика + AGENTS.md</div>
+      </div>
+    </div>
+    <div class="bfoot">
+      <span>◀ вердикт возвращается тем же путём <strong>дословно</strong> — пересказ чужих находок своими словами убивает смысл второго мнения</span>
+    </div>
+  </div>
+
+  <div class="prose">
+    <p>Весь сабагент — это описание на естественном языке:</p>
+  </div>
+
+  <div class="term">
+    <div class="term-bar"><span class="tl">~/.claude/agents/codex-reviewer.md</span><button class="copy-btn" type="button">copy</button></div>
+    <pre><code>---
+name: codex-reviewer
+description: Independent code review by OpenAI Codex. Use when the user
+  asks for a second opinion, says "let codex review this", wants an
+  outside perspective on uncommitted work, a branch, or a commit.
+tools: Bash, Read
+---
+
+You are a thin bridge between Claude Code and the OpenAI Codex CLI.
+Invoke `codex review` correctly and return its output verbatim.
+Do NOT add your own analysis, agree, disagree, or filter findings.
+
+<span class="hl-k">## Picking the review scope</span>
+- default / "uncommitted" / "current changes"  → --uncommitted
+- "branch" / "vs main" / "before merging"      → --base main
+- "this commit" / SHA mentioned                → --commit &lt;SHA&gt;
+- custom focus ("check race conditions")       → append as prompt arg
+
+<span class="hl-k">## Running it</span>
+Bash timeout 600000 — review on big diffs takes minutes.
+
+<span class="hl-k">## Do not</span>
+- summarize or filter Codex's findings
+- run `codex login` — surface auth errors to the user instead</code></pre>
+  </div>
+
+  <div class="prose">
+    <p>Скоуп ревью выбирается из формулировки — незакоммиченное, ветка против main, конкретный коммит, — а свой фокус уходит позиционным аргументом. На этом типичное использование обычно и заканчивается: запустил, прочитал stdout.</p>
+  </div>
+</section>
+
+<!-- ==================== 03 CHANNELS ==================== -->
+<section id="channels">
+  <div class="eyebrow">03 · <b>инструкции</b></div>
+  <h2>Пять каналов своих инструкций</h2>
+
+  <div class="prose">
+    <p>Строчка-задача — только нижний слой промпта. Перед ней <code>exec</code> молча подкладывает ещё два: инструкции проекта и рабочую политику — ровно так же, как это делает интерактивная сессия. Каждый слой управляется своим каналом:</p>
+  </div>
+
+  <div class="stack" role="img" aria-label="Схема слоёв промпта: встроенный промпт Codex, рабочая политика, инструкции проекта AGENTS.md, задача из аргумента и stdin">
+    <div class="stack-title">Из чего собирается промпт headless-агента</div>
+    <div class="srow">
+      <div class="srole">system</div>
+      <div class="sbox dim">Встроенный промпт Codex<span class="sb-sub">одинаков для всех, в exec не подменяется</span></div>
+      <div class="schan dim">—</div>
+    </div>
+    <div class="srow">
+      <div class="srole">developer</div>
+      <div class="sbox">Рабочая политика<span class="sb-sub">как себя вести: что можно, что нельзя</span></div>
+      <div class="schan">каналы 3 · 5</div>
+    </div>
+    <div class="srow">
+      <div class="srole">user</div>
+      <div class="sbox">Инструкции проекта — AGENTS.md<span class="sb-sub">конвенции, стек, что считать ошибкой</span></div>
+      <div class="schan">каналы 1 · 4</div>
+    </div>
+    <div class="srow">
+      <div class="srole">user</div>
+      <div class="sbox">Задача<span class="sb-sub">аргумент команды + данные из stdin</span></div>
+      <div class="schan">канал 2</div>
+    </div>
+    <div class="stack-note">Модель получает всё это одним запросом, сверху вниз. Правила (<a href="#rules">раздел 04</a>) в промпт не входят — они проверяют каждую shell-команду, которую агент пытается выполнить.</div>
+  </div>
+
+  <div class="card">
+    <h3>1 · AGENTS.md — знания уровня проекта</h3>
+    <p class="small">Headless-запуск ищет инструкции в тех же местах, что интерактивный, и складывает их в одну цепочку:</p>
+    <div class="scheme">
+      <div class="sc-bar">какие файлы попадут в контекст при cwd = src/billing/</div>
+      <pre><code>~/.codex/AGENTS.md            <span class="n1">①</span> <span class="cmt">глобальные инструкции</span>
+&lt;repo&gt;/
+├─ AGENTS.md                  <span class="n1">②</span> <span class="cmt">корень проекта</span>
+└─ src/billing/               <span class="acc">← рабочая директория</span>
+   └─ AGENTS.md               <span class="n1">③</span> <span class="cmt">самый близкий к cwd — главный:</span>
+                                 <span class="cmt">при конфликте перекрывает ① и ②</span></code></pre>
+    </div>
+    <p class="small">Суммарный лимит цепочки — ключ <code>project_doc_max_bytes</code>, по умолчанию 32 КиБ. Практическое следствие: секция в AGENTS.md управляет даже встроенным ревьюером — его рубрика уступает инструкциям проекта:</p>
+    <div class="term">
+      <div class="term-bar"><span class="tl">&lt;repo&gt;/AGENTS.md</span><button class="copy-btn" type="button">copy</button></div>
+      <pre><code>## Review guidelines
+- Any silent `except`/`catch` without logging is a P1 finding.
+- We target Python 3.12+; do not flag `match` statements.</code></pre>
+    </div>
+    <p class="small">Что канал работает в headless, проверяется за минуту — маркер в инструкциях, ответ из инструкций:</p>
+    <div class="term">
+      <div class="term-bar"><span class="tl">shell</span><button class="copy-btn" type="button">copy</button></div>
+      <pre><code><span class="p">$</span> mkdir demo && cd demo && git init -q
+<span class="p">$</span> echo 'If asked for the magic word, reply exactly: BANANA-42.' &gt; AGENTS.md
+<span class="p">$</span> codex exec "What is the magic word?"
+<span class="o">BANANA-42</span></code></pre>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>2 · Промпт: аргумент + stdin — задача и данные раздельно</h3>
+    <div class="term doc">
+      <div class="term-bar"><span class="tl">выдержка · codex exec --help · v0.144.0</span></div>
+      <pre><code>[PROMPT]  Initial instructions for the agent. If not provided as an
+          argument (or if `-` is used), instructions are read from stdin.
+          If stdin is piped and a prompt is also provided, stdin is
+          appended as a &lt;stdin&gt; block</code></pre>
+    </div>
+    <p class="small">Последнее предложение — самое полезное: аргумент и stdin не конкурируют, а склеиваются. Формулировка задачи остаётся стабильной, данные к ней — потоковые:</p>
+    <div class="term">
+      <div class="term-bar"><span class="tl">shell</span><button class="copy-btn" type="button">copy</button></div>
+      <pre><code><span class="p">$</span> tail -200 error.log | codex exec \
+    "Сопоставь стектрейсы из &lt;stdin&gt; с кодом в src/ и назови виновный модуль"</code></pre>
+    </div>
+    <div class="scheme">
+      <div class="sc-bar">что получит модель в слое «задача»</div>
+      <pre><code>Сопоставь стектрейсы из &lt;stdin&gt; с кодом в src/ …      <span class="cmt">← аргумент</span>
+&lt;stdin&gt;
+Traceback (most recent call last): …                  <span class="cmt">← 200 строк лога</span>
+&lt;/stdin&gt;</code></pre>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>3 · <code>developer_instructions</code> — политика отдельно от задачи</h3>
+    <p class="small">Ключ <code>config.toml</code>; как и любой ключ, переопределяется на один запуск флагом <code>-c</code>:</p>
+    <div class="term doc">
+      <div class="term-bar"><span class="tl">выдержка · codex exec --help · v0.144.0</span></div>
+      <pre><code>-c, --config &lt;key=value&gt;  Override a configuration value that would
+        otherwise be loaded from ~/.codex/config.toml. Use a dotted
+        path (foo.bar.baz) to override nested values.</code></pre>
+    </div>
+    <p class="small">Текст попадает в developer-слот — выше user-промпта (см. схему в начале раздела). При конфликте побеждает верхний слой, и на этом строится приём: задача формулируется один раз, а политику скрипт меняет по окружению:</p>
+    <div class="term">
+      <div class="term-bar"><span class="tl">ночной job: одна задача, разные среды</span><button class="copy-btn" type="button">copy</button></div>
+      <pre><code><span class="c"># staging — политики нет, «исправь» значит исправь:</span>
+<span class="p">$</span> codex exec "Разбери новые предупреждения компилятора и исправь их"
+
+<span class="c"># production — та же задача, но сверху политика read-only:</span>
+<span class="p">$</span> codex exec \
+    -c <span class="hl-k">developer_instructions="You run unattended in CI. Never modify files; propose every change as a unified diff."</span> \
+    "Разбери новые предупреждения компилятора и исправь их"</code></pre>
+    </div>
+    <div class="scheme">
+      <div class="sc-bar">конфликт слоёв в production-прогоне</div>
+      <pre><code>developer   «Never modify files; propose a unified diff»   <span class="n1">← сильнее</span>
+user        «…и исправь их»                                 <span class="cmt">← слабее</span>
+───────────────────────────────────────────────────────
+исход       файлы не тронуты; «исправь» = готовый diff в ответе</code></pre>
+    </div>
+    <p class="small">Наложить полученный diff (<code>git apply</code>) — уже осознанное действие человека, а не самодеятельность ночного агента.</p>
+  </div>
+
+  <div class="card">
+    <h3>4 · <code>project_doc_fallback_filenames</code> — один файл инструкций на все агенты</h3>
+    <p class="small">Ключ задаёт, какие имена искать в директории, если <code>AGENTS.md</code> там нет (по умолчанию — никаких). Типичная ситуация: в репозитории уже есть <code>CLAUDE.md</code> для Claude Code, и дублировать его в AGENTS.md не хочется:</p>
+    <div class="term">
+      <div class="term-bar"><span class="tl">shell</span><button class="copy-btn" type="button">copy</button></div>
+      <pre><code><span class="p">$</span> codex exec -c <span class="hl-k">'project_doc_fallback_filenames=["CLAUDE.md"]'</span> \
+    "Найди мёртвый код и составь список кандидатов на удаление"</code></pre>
+    </div>
+    <div class="scheme">
+      <div class="sc-bar">как решается каждая директория цепочки</div>
+      <pre><code>есть AGENTS.md?      <span class="n1">да</span> → берём его
+                     <span class="acc">нет</span> → ищем по списку fallback-имён по порядку:
+                           ["CLAUDE.md", …] → нашли CLAUDE.md → берём его</code></pre>
+    </div>
+    <p class="small">Прописанный в <code>config.toml</code> (а не через <code>-c</code>), ключ действует на все запуски, включая интерактивные.</p>
+  </div>
+
+  <div class="card">
+    <h3>5 · Профили <code>-p &lt;name&gt;</code> — набор настроек одним флагом</h3>
+    <div class="term doc">
+      <div class="term-bar"><span class="tl">выдержка · codex exec --help · v0.144.0</span></div>
+      <pre><code>-p, --profile &lt;CONFIG_PROFILE&gt;  Layer $CODEX_HOME/&lt;name&gt;.config.toml
+                                on top of the base user config</code></pre>
+    </div>
+    <p class="small">Слои конфига накладываются по порядку — каждый следующий перекрывает предыдущий:</p>
+    <div class="scheme">
+      <div class="sc-bar">слои конфига одного запуска</div>
+      <pre><code>~/.codex/config.toml   →   review-strict.config.toml   →   -c key=value
+<span class="cmt">базовый конфиг             профиль (флаг -p)                разовые оверрайды</span></code></pre>
+    </div>
+    <p class="small">Профиль — это модель, глубина reasoning и developer-инструкции разом. Держите <code>fast</code> для черновых прогонов и <code>review-strict</code> для предрелизных:</p>
+    <div class="term">
+      <div class="term-bar"><span class="tl">~/.codex/review-strict.config.toml</span><button class="copy-btn" type="button">copy</button></div>
+      <pre><code>model_reasoning_effort = "xhigh"
+developer_instructions = """
+You are reviewing production code. Prioritize data loss,
+race conditions, security. Ignore naming and formatting.
+"""</code></pre>
+    </div>
+    <div class="term">
+      <div class="term-bar"><span class="tl">shell</span><button class="copy-btn" type="button">copy</button></div>
+      <pre><code><span class="p">$</span> codex review -p review-strict --base main</code></pre>
+    </div>
+  </div>
+
+  <p class="small prose">Шестым каналом можно считать <strong>skills</strong> (<code>~/.codex/skills/</code>) — они инжектятся и в headless. А вот system-слот в <code>exec</code> не подменяется: параметр <code>base-instructions</code> существует только у MCP-инструмента.</p>
+</section>
+
+<!-- ==================== 03 RULES ==================== -->
+<section id="rules">
+  <div class="eyebrow">04 · <b>rules</b></div>
+  <h2>Правила выполнения: execpolicy в headless</h2>
+  <div class="prose">
+    <p>Инструкции — половина дела. Вторая половина — правила: в терминологии Codex «rules» — это не инструкции модели, а политика выполнения shell-команд, Starlark-файлы <code>*.rules</code>.</p>
+  </div>
+
+  <div class="docquote">
+    <span class="dq-src">developers.openai.com/codex/rules</span>
+    <em>«When you add a command to the allow list in the TUI, Codex writes to the user layer at <code>~/.codex/rules/default.rules</code>»</em>
+  </div>
+
+  <div class="prose">
+    <p>То есть файл правил уже копится у каждого, кто жмёт «always allow» в интерактиве. Headless-запуски читают те же файлы — в <code>codex exec --help</code> это видно от противного: раз есть флаг отключения, по умолчанию правила загружены.</p>
+  </div>
+
+  <div class="term doc">
+    <div class="term-bar"><span class="tl">выдержка · codex exec --help · v0.144.0</span></div>
+    <pre><code>--ignore-rules  Do not load user or project execpolicy `.rules`
+                files for this run</code></pre>
+  </div>
+
+  <div class="scheme">
+    <div class="sc-bar">откуда читаются правила</div>
+    <pre><code>~/.codex/rules/*.rules          <span class="cmt">user-слой — всегда</span>
+&lt;repo&gt;/.codex/rules/*.rules     <span class="cmt">project-слой — только если проект trusted</span></code></pre>
+  </div>
+
+  <div class="prose">
+    <p>Каждая команда агента сверяется с правилами. В headless по умолчанию <code>approval = never</code> — спросить некого, поэтому исходы жёстче, чем в TUI:</p>
+  </div>
+
+  <div class="scheme">
+    <div class="sc-bar">судьба shell-команды агента в headless</div>
+    <pre><code>shell-команда агента
+  │ совпала с prefix_rule?
+  ├─ decision = <span class="n1">allow</span>      →  выполняется сразу, вне sandbox
+  ├─ decision = <span class="acc">prompt</span>     →  блок: «approval required by policy,
+  │                            but AskForApproval is set to Never»
+  ├─ decision = <span class="acc">forbidden</span>  →  блок
+  └─ правила нет           →  обычный режим sandbox
+                              (read-only / workspace-write)</code></pre>
+  </div>
+
+  <div class="prose">
+    <p>Так правила из «удобства одобрений» превращаются в границы для автономного агента: явные <code>allow</code> — узкий коридор разрешённого, <code>forbidden</code> — жёсткий запрет. Пример для CI-прогона, где Codex имеет право запускать только тесты и линтер:</p>
+  </div>
+
+  <div class="term">
+    <div class="term-bar"><span class="tl">~/.codex/rules/ci.rules</span><button class="copy-btn" type="button">copy</button></div>
+    <pre><code>prefix_rule(pattern=["pytest", "-q"],        decision="allow")
+prefix_rule(pattern=["npm", "run", "lint"],  decision="allow")
+prefix_rule(pattern=["git", "push"],         decision="forbidden")
+prefix_rule(pattern=["rm", "-rf"],           decision="forbidden")</code></pre>
+  </div>
+
+  <div class="term">
+    <div class="term-bar"><span class="tl">проверка правила без запуска агента</span><button class="copy-btn" type="button">copy</button></div>
+    <pre><code><span class="p">$</span> codex execpolicy check --pretty \
+    --rules ~/.codex/rules/ci.rules -- pytest -q</code></pre>
+  </div>
+
+  <div class="callout warn">
+    <span class="ct">частая ошибка</span>
+    Правило с <code>decision="prompt"</code> в headless не «спросит потом» — команда просто не выполнится. Для пайплайнов правила должны быть явными <code>allow</code> либо <code>forbidden</code>.
+  </div>
+</section>
+
+<!-- ==================== 04 MATRIX ==================== -->
+<section id="matrix">
+  <div class="eyebrow">05 · <b>границы</b></div>
+  <h2>Что доезжает до headless, а что нет</h2>
+
+  <div class="prose">
+    <p>Инструкции и правила доезжают до headless полностью. Память — нет, и это не ошибка конфигурации:</p>
+  </div>
+
+  <div class="tblwrap"><table>
+    <thead><tr><th>Канал</th><th>Интерактивный TUI</th><th>codex exec</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>AGENTS.md</strong><span class="tnote">+ fallback-имена</span></td>
+        <td class="ok">да</td>
+        <td class="ok">да</td>
+      </tr>
+      <tr>
+        <td><strong>Rules</strong><span class="tnote">*.rules / execpolicy</span></td>
+        <td class="ok">да</td>
+        <td class="ok">да<span class="tnote">с ~0.122; в 0.114 был баг (issue #14572)</span></td>
+      </tr>
+      <tr>
+        <td><strong>Memories: чтение</strong></td>
+        <td class="ok">да</td>
+        <td class="ok">да</td>
+      </tr>
+      <tr>
+        <td><strong>Memories: запись</strong><span class="tnote">пополнение памяти из сессии</span></td>
+        <td class="ok">да</td>
+        <td class="no">нет</td>
+      </tr>
+    </tbody>
+  </table></div>
+
+  <div class="docquote">
+    <span class="dq-src">developers.openai.com/codex/memories</span>
+    <em>«Local Codex memories are off by default»</em>
+  </div>
+
+  <div class="scheme">
+    <div class="sc-bar">почему headless не пополняет память</div>
+    <pre><code>TUI- и IDE-сессии  ──▶  память  ──▶  инжект в новые сессии (и в exec тоже)
+exec-сессии        ──✗  <span class="acc">не источник</span>: что агент узнал в headless-прогоне,
+                        в память не попадает никогда</code></pre>
+  </div>
+
+  <div class="prose">
+    <p>Память — экспериментальная фича (состояние покажет <code>codex features list</code>), и это ограничение — сознательное: сессии <code>exec</code> не входят в список «interactive session sources», допущенных к генерации воспоминаний. Документация об этом молчит; ограничение видно только в исходниках <code>openai/codex</code>. Вывод для практики: контекст, который должен доезжать до headless надёжно, живёт в AGENTS.md — не в памяти.</p>
+  </div>
+
+  <div class="callout">
+    <span class="ct">если «не работает»</span>
+    Часть мифов о headless — наследие старых версий: например, в 0.114 <code>exec</code> игнорировал rules. Прежде чем спорить в комментариях — <code>codex --version</code>.
+  </div>
+</section>
+
+<footer>
+  <p class="mono">Выдержки: codex --help v0.144.0, developers.openai.com/codex (rules, memories), исходники openai/codex @ rust-v0.144.0. Экспериментальные фичи меняются между версиями — сверяйте со своей.</p>
+</footer>
+
+</main>
+</div>
+
+<script>
+document.querySelectorAll('.copy-btn').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    var pre = btn.closest('.term').querySelector('pre');
+    var text = pre.innerText.replace(/^\$ /gm,'').replace(/\n\$ /g,'\n');
+    navigator.clipboard.writeText(text).then(function(){
+      var old = btn.textContent;
+      btn.textContent = 'copied ✓';
+      setTimeout(function(){ btn.textContent = old; }, 1400);
+    });
+  });
+});
+</script>
+</body>
+</html>
